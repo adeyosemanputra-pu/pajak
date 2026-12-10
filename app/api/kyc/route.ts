@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { put } from "@vercel/blob";
+import { getBlobConfig } from "@/lib/blob-config";
 import { ensureTables, getDatabaseUrl } from "@/lib/db";
 import { getClientMeta, logActivity, maskNik } from "@/lib/logger";
 
@@ -31,8 +32,8 @@ export async function POST(request: Request) {
   });
 
   try {
-    // Cek konfigurasi environment Vercel sejak awal
-    if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    const blobConfig = getBlobConfig();
+    if (blobConfig.envSource === "MISSING") {
       await logActivity({
         requestId,
         eventType: "KYC_CONFIG_ERROR",
@@ -41,12 +42,14 @@ export async function POST(request: Request) {
         path: "/api/kyc",
         ipAddress,
         userAgent,
-        metadata: { missingEnv: "BLOB_READ_WRITE_TOKEN" },
+        metadata: {
+          missingEnv: "BLOB_READ_WRITE_TOKEN / KYC_BLOB2_READ_WRITE_TOKEN",
+        },
       });
       return NextResponse.json(
         {
           error:
-            "Vercel Blob belum dikonfigurasi (BLOB_READ_WRITE_TOKEN tidak ditemukan). Hubungkan Blob Store di Vercel Dashboard -> Storage.",
+            "Kredensial Vercel Blob belum terbaca. Pastikan KYC_BLOB2 terhubung ke project dan lakukan Redeploy.",
           requestId,
         },
         { status: 500 }
@@ -67,7 +70,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Database Neon Postgres belum dikonfigurasi (DATABASE_URL / POSTGRES_URL tidak ditemukan). Hubungkan database di Vercel Dashboard -> Storage.",
+            "Database Neon Postgres belum terhubung. Buka Vercel Dashboard -> Storage -> Connect Database -> pilih kyc-db lalu Redeploy.",
           requestId,
         },
         { status: 500 }
@@ -122,7 +125,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // 1. Upload foto KTP & Selfie ke Vercel Blob menggunakan Buffer
+    // 1. Upload foto KTP & Selfie ke Vercel Blob (mendukung KYC_BLOB2_READ_WRITE_TOKEN & Private Store)
     const ktpBuffer = Buffer.from(await ktpFile.arrayBuffer());
     const selfieBuffer = Buffer.from(await selfieFile.arrayBuffer());
 
@@ -139,21 +142,28 @@ export async function POST(request: Request) {
       userAgent,
       metadata: {
         nikMasked: maskNik(nik),
+        blobAccess: blobConfig.access,
+        blobEnvSource: blobConfig.envSource,
         ktpSizeKB: Math.round(ktpBuffer.length / 1024),
         selfieSizeKB: Math.round(selfieBuffer.length / 1024),
       },
     });
 
+    const commonPutOptions = {
+      access: blobConfig.access,
+      addRandomSuffix: true,
+      ...(blobConfig.token ? { token: blobConfig.token } : {}),
+      ...(blobConfig.storeId ? { storeId: blobConfig.storeId } : {}),
+    };
+
     const [ktpBlob, selfieBlob] = await Promise.all([
       put(`kyc/${nik}-ktp-${Date.now()}.${ktpExt}`, ktpBuffer, {
-        access: "public",
+        ...commonPutOptions,
         contentType: ktpFile.type || "image/jpeg",
-        addRandomSuffix: true,
       }),
       put(`kyc/${nik}-selfie-${Date.now()}.${selfieExt}`, selfieBuffer, {
-        access: "public",
+        ...commonPutOptions,
         contentType: selfieFile.type || "image/jpeg",
-        addRandomSuffix: true,
       }),
     ]);
 
@@ -167,12 +177,13 @@ export async function POST(request: Request) {
       userAgent,
       metadata: {
         nikMasked: maskNik(nik),
+        blobAccess: blobConfig.access,
         ktpPathname: ktpBlob.pathname,
         selfiePathname: selfieBlob.pathname,
       },
     });
 
-    // 2. Pastikan tabel tersedia & simpan data user ke Neon Postgres
+    // 2. Pastikan tabel tersedia & simpan data user ke Neon Postgres (kyc-db)
     const sql = await ensureTables();
 
     await sql`
