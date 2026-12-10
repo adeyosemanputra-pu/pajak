@@ -31,6 +31,8 @@ interface HealthStatus {
     databaseConnection: boolean;
     databaseError: string | null;
     blobToken: boolean;
+    blobAccess?: string;
+    blobEnvSource?: string;
   };
 }
 
@@ -115,7 +117,7 @@ export default function LogsPage() {
               <Database className="w-5 h-5 text-[#2e3b87] shrink-0" />
               <div className="flex-1">
                 <div className="text-sm font-bold text-slate-800">
-                  Neon Postgres Database
+                  Neon Postgres Database (kyc-db)
                 </div>
                 <div className="text-xs text-slate-500">
                   {health.checks.databaseConnection
@@ -134,12 +136,14 @@ export default function LogsPage() {
               <HardDrive className="w-5 h-5 text-[#2e3b87] shrink-0" />
               <div className="flex-1">
                 <div className="text-sm font-bold text-slate-800">
-                  Vercel Blob Storage
+                  Vercel Blob Storage (KYC_BLOB2)
                 </div>
                 <div className="text-xs text-slate-500">
                   {health.checks.blobToken
-                    ? "BLOB_READ_WRITE_TOKEN aktif"
-                    : "BLOB_READ_WRITE_TOKEN belum diset di Vercel"}
+                    ? `Aktif (${health.checks.blobEnvSource} • Mode: ${
+                        health.checks.blobAccess || "private"
+                      })`
+                    : "Kredensial Blob belum terbaca — lakukan Redeploy di Vercel"}
                 </div>
               </div>
               {health.checks.blobToken ? (

@@ -92,10 +92,7 @@ export default function KycPage() {
     trackClientActivity("PAGE_VIEW", { pageName: "kyc_form" });
   }, []);
 
-  const handleFileChange = (
-    kind: "ktp" | "selfie",
-    file: File | null
-  ) => {
+  const handleFileChange = (kind: "ktp" | "selfie", file: File | null) => {
     if (kind === "ktp") setKtpFile(file);
     else setSelfieFile(file);
 
@@ -145,7 +142,6 @@ export default function KycPage() {
 
     setLoading(true);
     try {
-      // Kompres gambar agar aman dari batas 4.5MB Vercel Serverless Function
       const compressedKtp = await compressImage(ktpFile);
       const compressedSelfie = await compressImage(selfieFile);
 
@@ -187,7 +183,9 @@ export default function KycPage() {
       }
 
       if (!res.ok) {
-        throw new Error(data.error || `Gagal menyimpan data (HTTP ${res.status}).`);
+        throw new Error(
+          data.error || `Gagal menyimpan data (HTTP ${res.status}).`
+        );
       }
 
       trackClientActivity("KYC_SUBMIT_SUCCESS", {
@@ -365,7 +363,9 @@ export default function KycPage() {
               className="w-full py-3.5 rounded-full bg-[#2e3b87] hover:bg-[#1e2863] disabled:opacity-60 text-white font-semibold shadow-lg shadow-indigo-900/20 flex items-center justify-center gap-2 transition"
             >
               {loading && <Loader2 className="w-5 h-5 animate-spin" />}
-              {loading ? "Mengompres & Menyimpan Data..." : "Kirim & Simpan Data KYC"}
+              {loading
+                ? "Mengompres & Menyimpan Data..."
+                : "Kirim & Simpan Data KYC"}
             </button>
           </form>
         </div>

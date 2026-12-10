@@ -1,19 +1,28 @@
 import { neon } from "@neondatabase/serverless";
 
 export function getDatabaseUrl(): string | undefined {
-  return (
-    process.env.DATABASE_URL ||
-    process.env.POSTGRES_URL ||
-    process.env.POSTGRES_PRISMA_URL ||
-    undefined
-  );
+  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+  if (process.env.POSTGRES_URL) return process.env.POSTGRES_URL;
+  if (process.env.POSTGRES_PRISMA_URL) return process.env.POSTGRES_PRISMA_URL;
+
+  // Fallback jika database dihubungkan dengan custom prefix
+  for (const [key, val] of Object.entries(process.env)) {
+    if (
+      (key.endsWith("_DATABASE_URL") || key.endsWith("_POSTGRES_URL")) &&
+      val
+    ) {
+      return val;
+    }
+  }
+
+  return undefined;
 }
 
 export function getDb() {
   const url = getDatabaseUrl();
   if (!url) {
     throw new Error(
-      "Database belum dikonfigurasi. Pastikan DATABASE_URL atau POSTGRES_URL sudah diset di Vercel Environment Variables."
+      "Database belum dikonfigurasi. Hubungkan Neon Postgres (kyc-db) di Vercel Dashboard -> Storage."
     );
   }
   return neon(url);

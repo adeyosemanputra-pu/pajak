@@ -47,7 +47,7 @@ export async function GET(request: Request) {
         configured: false,
         logs: [],
         error:
-          "DATABASE_URL / POSTGRES_URL belum dikonfigurasi. Log saat ini hanya tampil di Vercel Runtime Logs.",
+          "DATABASE_URL / POSTGRES_URL belum terbaca. Hubungkan kyc-db di Storage lalu Redeploy.",
       });
     }
 
