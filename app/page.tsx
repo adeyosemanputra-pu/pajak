@@ -9,11 +9,15 @@ import {
   MonitorOff,
   ArrowRight,
   ChevronDown,
+  Activity,
 } from "lucide-react";
+import ActivityTracker from "@/components/ActivityTracker";
 
 export default function HomePage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#fdfbf7] via-[#f8fafc] to-[#eef2ff] text-slate-800 flex flex-col">
+      <ActivityTracker pageName="home" />
+
       {/* Header / Navbar */}
       <header className="w-full max-w-7xl mx-auto px-6 py-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -26,14 +30,24 @@ export default function HomePage() {
           </span>
         </div>
 
-        <button
-          type="button"
-          className="flex items-center gap-2 bg-white px-4 py-2 rounded-full shadow-sm border border-slate-100 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition"
-        >
-          <span className="w-4 h-4 rounded-full bg-gradient-to-b from-red-600 to-white border border-slate-200 inline-block" />
-          ID
-          <ChevronDown className="w-4 h-4 text-slate-400" />
-        </button>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/logs"
+            className="flex items-center gap-2 bg-white px-4 py-2 rounded-full shadow-sm border border-slate-100 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition"
+          >
+            <Activity className="w-4 h-4 text-[#2e3b87]" />
+            Log Aktivitas
+          </Link>
+
+          <button
+            type="button"
+            className="flex items-center gap-2 bg-white px-4 py-2 rounded-full shadow-sm border border-slate-100 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition"
+          >
+            <span className="w-4 h-4 rounded-full bg-gradient-to-b from-red-600 to-white border border-slate-200 inline-block" />
+            ID
+            <ChevronDown className="w-4 h-4 text-slate-400" />
+          </button>
+        </div>
       </header>
 
       {/* Main Content */}
