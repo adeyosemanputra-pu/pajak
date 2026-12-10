@@ -18,22 +18,23 @@ export async function POST(request: Request) {
       );
     }
 
-    // 1. Upload foto KTP & Selfie ke Vercel Blob
+    // 1. Upload foto KTP & Selfie ke Vercel Blob (Private)
     const ktpBlob = await put(`kyc/${nik}-ktp-${Date.now()}.jpg`, ktpFile, {
-      access: "public",
+      access: "private",
     });
 
     const selfieBlob = await put(
       `kyc/${nik}-selfie-${Date.now()}.jpg`,
       selfieFile,
-      { access: "public" }
+      { access: "private" }
     );
 
     // 2. Koneksi ke Neon Postgres
-    if (!process.env.DATABASE_URL) {
+    const dbUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+    if (!dbUrl) {
       throw new Error("DATABASE_URL belum dikonfigurasi.");
     }
-    const sql = neon(process.env.DATABASE_URL);
+    const sql = neon(dbUrl);
 
     // 3. Buat tabel otomatis jika belum ada
     await sql`
